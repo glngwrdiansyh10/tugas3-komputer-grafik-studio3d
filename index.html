@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Belajar & Ngoding 3D — Tugas 3 Komputer Grafik</title>
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Konfigurasi Three.js ES Module -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Kanvas 3D Utama -->
+  <div id="canvas-container"></div>
+
+  <!-- Header HUD Kiri Atas -->
+  <header class="hud-header">
+    <div class="badge-course">IF38022 · Komputer Grafik</div>
+    <h1>Studio Belajar &amp; Ngoding 3D</h1>
+    <p class="hud-hint">
+      Klik benda untuk memilih · Drag kanvas = Putar kamera · Scroll = Zoom
+    </p>
+  </header>
+
+  <!-- Toolbar Cepat Atas -->
+  <div class="top-toolbar">
+    <div class="toolbar-group" role="group" aria-label="Sudut Pandang Kamera">
+      <button id="btn-cam-front" class="tool-btn" title="Kamera Tampak Depan">
+        📷 Tampak Depan
+      </button>
+      <button id="btn-cam-top" class="tool-btn" title="Kamera Tampak Atas">
+        🛰️ Tampak Atas
+      </button>
+      <button id="btn-cam-reset" class="tool-btn active" title="Kamera Perspektif Awal">
+        🏠 Sudut Awal
+      </button>
+    </div>
+
+    <button id="btn-day-night" class="tool-btn mode-btn" title="Ubah Mode Siang/Malam">
+      ☀️ Mode Siang
+    </button>
+
+    <button id="btn-toggle-panel" class="tool-btn icon-only" title="Buka/Tutup Panel Kontrol">
+      ⚙️ Kontrol
+    </button>
+  </div>
+
+  <!-- Status Seleksi Bawah Kiri -->
+  <div id="selection-toast" class="selection-toast">
+    <span class="dot"></span>
+    <span id="selection-label">Belum ada benda dipilih (klik benda di ruangan)</span>
+  </div>
+
+  <!-- Panel Kontrol Kanan -->
+  <aside id="control-panel" class="control-panel">
+    <div class="panel-header">
+      <h2>Panel Kontrol 3D</h2>
+      <span id="object-count-badge" class="pill">0 Benda</span>
+    </div>
+
+    <!-- 1. Pilih Benda & Mode Mouse -->
+    <section class="panel-section">
+      <h3>1. Pilih Benda &amp; Interaksi Mouse</h3>
+      <div class="field-row">
+        <label for="object-select">Objek Aktif</label>
+        <select id="object-select"></select>
+      </div>
+      <div id="object-owner-info" class="owner-note">Pembuat: -</div>
+
+      <div class="gizmo-modes" role="group" aria-label="Mode Gizmo Mouse">
+        <button class="gizmo-btn active" data-mode="orbit" title="Putar kamera bebas dengan mouse">
+          👁️ Orbit
+        </button>
+        <button class="gizmo-btn" data-mode="translate" title="Geser benda langsung dengan mouse">
+          ✥ Geser
+        </button>
+        <button class="gizmo-btn" data-mode="rotate" title="Putar benda langsung dengan mouse">
+          ↻ Putar
+        </button>
+        <button class="gizmo-btn" data-mode="scale" title="Skala benda langsung dengan mouse">
+          ⤢ Skala
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Transformasi Benda (Button & Slider) -->
+    <section class="panel-section">
+      <div class="section-title-row">
+        <h3>2. Transformasi (Button &amp; Slider)</h3>
+        <button id="btn-reset-transform" class="mini-btn" title="Kembalikan posisi, rotasi, dan skala awal benda">
+          Reset Benda
+        </button>
+      </div>
+
+      <!-- Posisi (Translasi) -->
+      <div class="sub-label">Posisi / Translasi (satuan)</div>
+      <div class="axis-control">
+        <span class="axis-tag axis-x">X</span>
+        <button class="step-btn" data-prop="position" data-axis="x" data-delta="-0.25">−</button>
+        <input type="range" id="pos-x" min="-4.5" max="4.5" step="0.05" value="0" />
+        <button class="step-btn" data-prop="position" data-axis="x" data-delta="0.25">+</button>
+        <span id="val-pos-x" class="num-val">0.00</span>
+      </div>
+      <div class="axis-control">
+        <span class="axis-tag axis-y">Y</span>
+        <button class="step-btn" data-prop="position" data-axis="y" data-delta="-0.25">−</button>
+        <input type="range" id="pos-y" min="0" max="4" step="0.05" value="0" />
+        <button class="step-btn" data-prop="position" data-axis="y" data-delta="0.25">+</button>
+        <span id="val-pos-y" class="num-val">0.00</span>
+      </div>
+      <div class="axis-control">
+        <span class="axis-tag axis-z">Z</span>
+        <button class="step-btn" data-prop="position" data-axis="z" data-delta="-0.25">−</button>
+        <input type="range" id="pos-z" min="-4.5" max="4.5" step="0.05" value="0" />
+        <button class="step-btn" data-prop="position" data-axis="z" data-delta="0.25">+</button>
+        <span id="val-pos-z" class="num-val">0.00</span>
+      </div>
+
+      <!-- Rotasi -->
+      <div class="sub-label">Rotasi (derajat)</div>
+      <div class="axis-control">
+        <span class="axis-tag axis-x">X</span>
+        <button class="step-btn" data-prop="rotation" data-axis="x" data-delta="-15">−</button>
+        <input type="range" id="rot-x" min="-180" max="180" step="1" value="0" />
+        <button class="step-btn" data-prop="rotation" data-axis="x" data-delta="15">+</button>
+        <span id="val-rot-x" class="num-val">0°</span>
+      </div>
+      <div class="axis-control">
+        <span class="axis-tag axis-y">Y</span>
+        <button class="step-btn" data-prop="rotation" data-axis="y" data-delta="-15">−</button>
+        <input type="range" id="rot-y" min="-180" max="180" step="1" value="0" />
+        <button class="step-btn" data-prop="rotation" data-axis="y" data-delta="15">+</button>
+        <span id="val-rot-y" class="num-val">0°</span>
+      </div>
+      <div class="axis-control">
+        <span class="axis-tag axis-z">Z</span>
+        <button class="step-btn" data-prop="rotation" data-axis="z" data-delta="-15">−</button>
+        <input type="range" id="rot-z" min="-180" max="180" step="1" value="0" />
+        <button class="step-btn" data-prop="rotation" data-axis="z" data-delta="15">+</button>
+        <span id="val-rot-z" class="num-val">0°</span>
+      </div>
+
+      <!-- Skala -->
+      <div class="sub-label">Skala (perbesaran)</div>
+      <div class="axis-control">
+        <span class="axis-tag axis-all">ALL</span>
+        <button class="step-btn" data-prop="scaleUniform" data-axis="all" data-delta="-0.1">−</button>
+        <input type="range" id="scale-uniform" min="0.3" max="2.5" step="0.05" value="1" />
+        <button class="step-btn" data-prop="scaleUniform" data-axis="all" data-delta="0.1">+</button>
+        <span id="val-scale-uniform" class="num-val">1.00</span>
+      </div>
+      <div class="scale-xyz-grid">
+        <div class="axis-control compact">
+          <span class="axis-tag axis-x">SX</span>
+          <button class="step-btn" data-prop="scale" data-axis="x" data-delta="-0.1">−</button>
+          <span id="val-scale-x" class="num-val">1.0</span>
+          <button class="step-btn" data-prop="scale" data-axis="x" data-delta="0.1">+</button>
+        </div>
+        <div class="axis-control compact">
+          <span class="axis-tag axis-y">SY</span>
+          <button class="step-btn" data-prop="scale" data-axis="y" data-delta="-0.1">−</button>
+          <span id="val-scale-y" class="num-val">1.0</span>
+          <button class="step-btn" data-prop="scale" data-axis="y" data-delta="0.1">+</button>
+        </div>
+        <div class="axis-control compact">
+          <span class="axis-tag axis-z">SZ</span>
+          <button class="step-btn" data-prop="scale" data-axis="z" data-delta="-0.1">−</button>
+          <span id="val-scale-z" class="num-val">1.0</span>
+          <button class="step-btn" data-prop="scale" data-axis="z" data-delta="0.1">+</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Pencahayaan -->
+    <section class="panel-section">
+      <h3>3. Pencahayaan &amp; Suasana</h3>
+      <div class="axis-control">
+        <span class="light-label">Cahaya Utama</span>
+        <input type="range" id="light-intensity" min="0" max="3" step="0.05" value="1.5" />
+        <span id="val-light-intensity" class="num-val">1.50</span>
+      </div>
+      <div class="axis-control">
+        <span class="light-label">Ambient</span>
+        <input type="range" id="ambient-intensity" min="0" max="1.5" step="0.05" value="0.65" />
+        <span id="val-ambient-intensity" class="num-val">0.65</span>
+      </div>
+      <div class="field-row color-row">
+        <label for="light-color">Warna Cahaya</label>
+        <div class="color-controls">
+          <input type="color" id="light-color" value="#fff7e6" />
+          <button class="swatch" data-color="#fff7e6" style="background:#fff7e6" title="Putih Hangat"></button>
+          <button class="swatch" data-color="#ffffff" style="background:#ffffff" title="Putih Netral"></button>
+          <button class="swatch" data-color="#ffd28a" style="background:#ffd28a" title="Kuning Lampu"></button>
+          <button class="swatch" data-color="#93c5fd" style="background:#93c5fd" title="Biru Malam"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Info Kelompok -->
+    <footer class="panel-footer">
+      <strong>Kelompok (2 Anggota)</strong>
+      <p>Gilang (5520122046) · Anggota 2</p>
+    </footer>
+  </aside>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
