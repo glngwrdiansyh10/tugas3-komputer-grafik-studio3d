@@ -13,7 +13,7 @@ Aplikasi web interaktif berbasis **Three.js** untuk Tugas 3 mata kuliah Komputer
    - OrbitControls, kamera Tampak Depan & Tampak Atas, Raycaster, Gizmo & Transformasi (`js/controls.js`)
    - Objek utama: Meja Belajar, Kursi Kerja, Setup Komputer & Mug, Lampu Belajar, dan Bingkai Foto Kelompok (`js/objectsGilang.js`)
    - Render loop utama (`js/main.js`)
-2. **Anggota 2**
+2. **Wildan Mochammad Fauzan (`5520123165`)**
    - Objek pelengkap ruangan: Rak Buku, Tanaman Hias, dan Papan Tulis (`js/objectsAnggota2.js`)
    - Pembaruan foto asli kelompok (`assets/foto-kelompok.png`) & kelengkapan data anggota
 
